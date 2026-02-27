@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: repodebatecouncil-backend
+  labels:
+    app: repodebatecouncil-backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: repodebatecouncil-backend
+  template:
+    metadata:
+      labels:
+        app: repodebatecouncil-backend
+    spec:
+      containers:
+        - name: backend
+          image: repodebatecouncil-backend:latest
+          ports:
+            - containerPort: 8001
+          env:
+            - name: PORT
+              value: "8001"
+            - name: CORS_ORIGINS
+              value: "https://your-frontend-domain.com"
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: repodebatecouncil-secrets
+                  key: anthropic-api-key
+            - name: GITHUB_PAT
+              valueFrom:
+                secretKeyRef:
+                  name: repodebatecouncil-secrets
+                  key: github-pat
+                  optional: true
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "1000m"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8001
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: run-data
+              mountPath: /app/data/runs
+      volumes:
+        - name: run-data
+          persistentVolumeClaim:
+            claimName: repodebatecouncil-runs-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-svc
+spec:
+  selector:
+    app: repodebatecouncil-backend
+  ports:
+    - port: 8001
+      targetPort: 8001
+      protocol: TCP
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: repodebatecouncil-runs-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi

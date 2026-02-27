@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: repodebatecouncil-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"   # Required for SSE streaming
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: repodebatecouncil.your-domain.com   # <-- change this
+      http:
+        paths:
+          # Backend API — route /api/* to backend service
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend-svc
+                port:
+                  number: 8001
+          # Frontend — everything else goes to nginx serving the React SPA
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-svc
+                port:
+                  number: 80

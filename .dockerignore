@@ -1,0 +1,7 @@
+frontend/
+data/
+.env
+*.pyc
+__pycache__
+.git
+.ruff_cache
